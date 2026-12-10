@@ -59,6 +59,22 @@ No reemplaza a Mochy: se **vincula con Mochy para PC** igual que la app oficial 
 - **Reconexión automática** si el PC cambia de dirección IP.
 - **Pensada para un teléfono dedicado:** la pantalla nunca se apaga, sin barras del sistema, y opción de **abrirse sola al encender el teléfono**.
 
+## Capturas
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/lyrics.png" width="400" alt="Letra sincronizada"/><br/><b>Letra sincronizada</b></td>
+    <td align="center"><img src="docs/queue.png" width="400" alt="Cola"/><br/><b>Cola</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/library.png" width="400" alt="Biblioteca"/><br/><b>Biblioteca</b></td>
+    <td align="center"><img src="docs/playlist.png" width="400" alt="Una playlist"/><br/><b>Una playlist</b></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/computers.png" width="400" alt="Tus PCs"/><br/><b>Tus PCs: cambiar de PC, jam y seguir la música</b></td>
+  </tr>
+</table>
+
 ## Requisitos
 
 - **Mochy para PC** abierto, en la misma red Wi-Fi que el teléfono.
