@@ -34,7 +34,7 @@
 
 
 > [!WARNING]
-> Mochy Remote está en sus primeras versiones (v0.2), así que puede tener fallos. Reportarlos en [issues](../../issues) ayuda muchísimo.
+> Mochy Remote está en sus primeras versiones (v0.3), así que puede tener fallos. Reportarlos en [issues](../../issues) ayuda muchísimo.
 
 ---
 
@@ -53,6 +53,8 @@ No reemplaza a Mochy: se **vincula con Mochy para PC** igual que la app oficial 
 - **Cola:** la canción actual y las siguientes del PC; toca una para saltar a ella o quítala con la ✕.
 - **Biblioteca:** tus playlists de Mochy, tus "Me gusta" y lo escuchado hace poco. Búscalas por nombre o busca canciones por título, artista o álbum; reprodúcelas en orden o en aleatorio, o añade canciones a la cola.
 - **Estado del PC** siempre visible: conectado, Mochy cerrado, PC fuera de la red o control remoto desactivado.
+- **Varios PCs:** vincula todos los que uses y cambia entre ellos tocando el nombre del PC, sin desvincular nunca. Con **"Seguir la música"**, si pones música en otro PC, o el actual se apaga o cierras Mochy, el remote se cambia solo.
+- **Jam:** marca varios PCs y los botones (reproducir/pausar, siguiente, avanzar, poner una playlist) van a todos a la vez. Al unir un PC, empieza en la misma canción y en el mismo punto que el principal.
 - **Vinculación con código de 6 dígitos**, con un teclado numérico grande. El PC aparece solo en la lista; si tu red lo oculta, puedes escribir su dirección.
 - **Reconexión automática** si el PC cambia de dirección IP.
 - **Pensada para un teléfono dedicado:** la pantalla nunca se apaga, sin barras del sistema, y opción de **abrirse sola al encender el teléfono**.
@@ -107,6 +109,8 @@ adb shell settings put system user_rotation 1
 2. En Mochy Remote, toca tu PC en la lista de la izquierda.
 3. Escribe el código de 6 dígitos que muestra el PC y toca **Vincular**.
 
+Para añadir más PCs, toca el nombre del PC arriba a la izquierda › **+ Vincular otro PC**. Desde esa misma ventana eliges cuál controlar, armas una jam u olvidas un PC.
+
 En el PC aparece como **"Mochy Remote · \<nombre del teléfono\>"**. Esta app no comparte biblioteca ni archivos, así que puedes desactivar "compartir biblioteca" para ese dispositivo en el PC; si no lo haces, el PC puede mostrar que la sincronización falló, y no pasa nada.
 
 ## Compilar
@@ -140,7 +144,8 @@ El código de seguridad y de búsqueda de dispositivos viene de la app oficial, 
 ## Hoja de ruta
 
 - ~~**v0.2:** cola, letra sincronizada y biblioteca con búsqueda.~~ ✅
-- **v0.3:** buscar en todo YouTube Music desde el remote; varios PCs.
+- ~~**v0.3:** varios PCs, cambio automático y jam.~~ ✅
+- **v0.4:** buscar en todo YouTube Music desde el remote.
 - Integración con stream deck / OBS.
 
 ¿Ideas o fallos? Abre un [issue](../../issues).

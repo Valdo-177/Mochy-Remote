@@ -30,8 +30,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             RemoteTheme {
                 val state by remote.state.collectAsState()
-                if (state.pc == null) {
-                    PairScreen(remote)
+                if (state.pcs.isEmpty() || state.adding) {
+                    // adding one more computer can be called off; the very first one can't
+                    PairScreen(remote, onCancel = if (state.pcs.isEmpty()) null else remote::stopAdding)
                 } else {
                     PlayerScreen(remote, state)
                 }

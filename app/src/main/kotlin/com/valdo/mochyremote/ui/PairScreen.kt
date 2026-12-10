@@ -56,7 +56,7 @@ private const val CodeLength = 6
 
 // pairing, laid out for a phone on its side: the computers showing their "add device" screen on the left, a keypad for the code on the right
 @Composable
-fun PairScreen(remote: Remote) {
+fun PairScreen(remote: Remote, onCancel: (() -> Unit)? = null) {
     val context = LocalContext.current
     val peers by remember { discoverPeers(context, LinkServices.Pairing) }.collectAsState(initial = emptyList())
     // a phone or a tv showing a code can't be steered from here, only Mochy on a computer
@@ -68,6 +68,8 @@ fun PairScreen(remote: Remote) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    // android's back gesture calls off adding one more computer, like the arrow
+    if (onCancel != null) androidx.activity.compose.BackHandler(onBack = onCancel)
 
     // the only computer around is picked without asking
     LaunchedEffect(computers) {
@@ -100,7 +102,13 @@ fun PairScreen(remote: Remote) {
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 36.dp, vertical = 24.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                Text("Mochy Remote", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onCancel != null) {
+                        RoundButton(RemoteIcons.Back, "Volver", onCancel, size = 44.dp, iconSize = 24.dp)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(if (onCancel != null) "Vincular otro PC" else "Mochy Remote", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "En Mochy para PC abre Settings › Device integration › Add device. Tu PC aparecerá aquí; escribe el código que muestra.",

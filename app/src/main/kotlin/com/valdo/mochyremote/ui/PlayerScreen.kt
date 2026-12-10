@@ -73,6 +73,7 @@ fun PlayerScreen(remote: Remote, state: RemoteState) {
     val cover = rememberCover(song?.thumbnail)
     val tint by animateColorAsState(cover?.tint ?: Color(0xFF2A2A2A), tween(900), label = "tint")
     var showSettings by remember { mutableStateOf(false) }
+    var showComputers by remember { mutableStateOf(false) }
     var pane by rememberSaveable { mutableStateOf(Pane.Player) }
     val controllable = state.reach == Reach.Ok && song != null
 
@@ -101,7 +102,7 @@ fun PlayerScreen(remote: Remote, state: RemoteState) {
                 CoverArt(cover?.image, Modifier.fillMaxHeight().aspectRatio(1f))
                 Spacer(Modifier.width(36.dp))
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-                    TopBar(state, pane, onPane = { pane = it }, onSettings = { showSettings = true })
+                    TopBar(state, pane, onPane = { pane = it }, onSettings = { showSettings = true }, onComputers = { showComputers = true })
                     SongText(state)
                     SeekBar(now, onSeek = remote::seek)
                     Transport(now, remote, enabled = controllable)
@@ -111,7 +112,7 @@ fun PlayerScreen(remote: Remote, state: RemoteState) {
                 SidePlayer(state, cover?.image, remote, controllable, Modifier.width(280.dp).fillMaxHeight())
                 Spacer(Modifier.width(28.dp))
                 Column(Modifier.weight(1f).fillMaxHeight()) {
-                    TopBar(state, pane, onPane = { pane = it }, onSettings = { showSettings = true })
+                    TopBar(state, pane, onPane = { pane = it }, onSettings = { showSettings = true }, onComputers = { showComputers = true })
                     Spacer(Modifier.height(12.dp))
                     AnimatedContent(pane, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) }, label = "pane", modifier = Modifier.weight(1f)) { shown ->
                         when (shown) {
@@ -124,9 +125,27 @@ fun PlayerScreen(remote: Remote, state: RemoteState) {
                 }
             }
         }
+
+        // "now on Oficina", when the remote followed the music to another computer
+        androidx.compose.animation.AnimatedVisibility(
+            visible = state.notice != null,
+            enter = fadeIn(tween(250)),
+            exit = fadeOut(tween(400)),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
+        ) {
+            Row(
+                Modifier.clip(CircleShape).background(Color(0xEE1E1E1E)).padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(RemoteIcons.Computer, contentDescription = null, tint = OkGreen, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(state.notice.orEmpty(), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            }
+        }
     }
 
-    if (showSettings) SettingsDialog(remote, state, onClose = { showSettings = false })
+    if (showSettings) SettingsDialog(remote, onClose = { showSettings = false })
+    if (showComputers) ComputersDialog(remote, state, onClose = { showComputers = false })
 }
 
 // where the song is now, ticking while it plays so bars and lyrics move between the computer's answers
@@ -197,7 +216,7 @@ private fun SidePlayer(state: RemoteState, image: ImageBitmap?, remote: Remote, 
 }
 
 @Composable
-private fun TopBar(state: RemoteState, pane: Pane, onPane: (Pane) -> Unit, onSettings: () -> Unit) {
+private fun TopBar(state: RemoteState, pane: Pane, onPane: (Pane) -> Unit, onSettings: () -> Unit, onComputers: () -> Unit) {
     val (dot, label) = when (state.reach) {
         Reach.Ok -> Color(0xFF6EE7A0) to (state.pc?.name ?: "PC")
         Reach.Connecting -> Color(0xFFFFD166) to "Conectando con ${state.pc?.name ?: "el PC"}…"
@@ -207,14 +226,27 @@ private fun TopBar(state: RemoteState, pane: Pane, onPane: (Pane) -> Unit, onSet
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.widthIn(max = 300.dp).clip(CircleShape).background(Glass).padding(horizontal = 14.dp, vertical = 8.dp),
+            // tapped to pick another computer, add one or start a jam
+            Modifier.widthIn(max = 320.dp).clip(CircleShape).background(Glass).clickable(onClick = onComputers)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
             Spacer(Modifier.width(10.dp))
             Icon(RemoteIcons.Computer, contentDescription = null, tint = Dim, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
-            Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            val others = state.jamOthers.size
+            if (others > 0) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Jam +$others", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(CircleShape).background(JamPurple).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            } else if (state.pcs.size > 1) {
+                Spacer(Modifier.width(6.dp))
+                Text("▾", color = Dim, fontSize = 13.sp)
+            }
         }
         Spacer(Modifier.weight(1f))
         Spacer(Modifier.width(12.dp))
@@ -390,9 +422,8 @@ private fun BottomRow(now: NowPlaying?, remote: Remote, enabled: Boolean) {
 }
 
 @Composable
-private fun SettingsDialog(remote: Remote, state: RemoteState, onClose: () -> Unit) {
+private fun SettingsDialog(remote: Remote, onClose: () -> Unit) {
     var openOnBoot by remember { mutableStateOf(remote.openOnBoot) }
-    var confirmForget by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = Color(0xFF161616),
@@ -413,21 +444,10 @@ private fun SettingsDialog(remote: Remote, state: RemoteState, onClose: () -> Un
                         colors = SwitchDefaults.colors(checkedTrackColor = Color.White, checkedThumbColor = Color.Black),
                     )
                 }
-                Spacer(Modifier.height(20.dp))
-                Text("Vinculado con ${state.pc?.name ?: "—"}", color = Dim, fontSize = 13.sp)
-                Text("${state.pc?.host}:${state.pc?.port}", color = Faint, fontSize = 12.sp)
+                Spacer(Modifier.height(16.dp))
+                Text("Para cambiar de PC, vincular otro o armar una jam, toca el nombre del PC arriba a la izquierda.", color = Dim, fontSize = 13.sp)
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Listo", color = Color.White) } },
-        dismissButton = {
-            TextButton(onClick = {
-                if (confirmForget) {
-                    remote.forget()
-                    onClose()
-                } else {
-                    confirmForget = true
-                }
-            }) { Text(if (confirmForget) "Toca otra vez para desvincular" else "Desvincular", color = Color(0xFFFF8A80)) }
-        },
     )
 }
