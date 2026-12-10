@@ -61,13 +61,24 @@ No reemplaza a Mochy: se **vincula con Mochy para PC** igual que la app oficial 
 
 ## Instalación
 
-No está en Play Store. Compila el APK (ver más abajo) o descárgalo de [Releases](../../releases) si hay uno publicado, e instálalo:
+1. Abre la [última release](https://github.com/Valdo-177/Mochy-Remote/releases/latest).
+2. Descarga **`Mochy-Remote-<versión>.apk`** desde el teléfono.
+3. Ábrelo e instálalo. Android te pedirá permitir instalar apps desde el navegador o el gestor de archivos: acéptalo solo para esto.
 
-```sh
-adb install -r app-release.apk
-```
+| Tu teléfono | Descarga |
+|---|---|
+| **Android 8.0 o superior** | `Mochy-Remote-<versión>.apk` |
+| **Desde el PC, por cable** | `adb install -r Mochy-Remote-<versión>.apk` |
 
-Para que se abra sola al encender el teléfono, Android necesita que tenga el permiso "Mostrar sobre otras apps". Por adb:
+> [!TIP]
+> Descarga Mochy Remote solo de la página de releases de este repositorio. Un APK sacado de otro sitio podría estar modificado.
+
+> [!NOTE]
+> Para actualizar, instala el APK nuevo encima del anterior: se mantiene la vinculación con tu PC.
+
+### Abrir sola al encender el teléfono
+
+Android solo deja que una app se abra sola al arrancar si tiene el permiso "Mostrar sobre otras apps". Actívalo en *Ajustes › Apps › Mochy Remote › Mostrar sobre otras apps*, o por adb:
 
 ```sh
 adb shell appops set com.valdo.mochyremote SYSTEM_ALERT_WINDOW allow
