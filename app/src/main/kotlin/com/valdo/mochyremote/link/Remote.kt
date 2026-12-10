@@ -18,8 +18,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import kotlin.math.abs
 
 // how the computer answered the last time it was asked
 enum class Reach {
@@ -36,6 +38,14 @@ enum class Reach {
 
 data class RemoteState(val pc: PairedPc?, val reach: Reach = Reach.Connecting, val now: NowPlaying? = null)
 
+// the computer's library as the remote last fetched it
+sealed interface LibraryState {
+    data object Idle : LibraryState
+    data object Loading : LibraryState
+    data class Ready(val library: Library) : LibraryState
+    data class Failed(val message: String) : LibraryState
+}
+
 // why pairing didn't go through, said in words people understand
 class PairFailure(message: String) : Exception(message)
 
@@ -50,6 +60,13 @@ class Remote(private val context: Context, private val scope: CoroutineScope) {
     fun setOpenOnBoot(on: Boolean) {
         store.openOnBoot = on
     }
+
+    private val _library = MutableStateFlow<LibraryState>(LibraryState.Idle)
+    val library: StateFlow<LibraryState> = _library.asStateFlow()
+
+    // a seek sent from here, held on screen until the computer's answers catch up with it
+    private class SeekHold(val songId: String?, val until: Long)
+    @Volatile private var seekHold: SeekHold? = null
 
     private var polling: Job? = null
     private var finding: Job? = null
@@ -155,7 +172,11 @@ class Remote(private val context: Context, private val scope: CoroutineScope) {
     fun previous() = command("previous")
 
     fun seek(positionMs: Long) {
-        update { it.copy(position = positionMs, readAt = System.currentTimeMillis()) }
+        val now = System.currentTimeMillis()
+        update { it.copy(position = positionMs, readAt = now) }
+        // the computer answers with where its player was a moment before the jump, and only says the new spot a few seconds
+        // later, so until an answer agrees with the jump the bar stays where it was dragged to
+        seekHold = SeekHold(_state.value.now?.song?.id, now + SeekHoldMs)
         command("seek", JSONObject().put("position", positionMs))
     }
 
@@ -180,6 +201,58 @@ class Remote(private val context: Context, private val scope: CoroutineScope) {
         wantedVolume.tryEmit(clamped)
     }
 
+    fun remove(index: Int) {
+        update { now -> now.copy(upNext = now.upNext.filterNot { it.index == index }) }
+        send("/remove", JSONObject().put("index", index))
+    }
+
+    // a list from the library plays on the computer from the song picked; a long one goes as a window around that song
+    fun play(songs: List<Song>, index: Int, title: String? = null) {
+        if (songs.isEmpty()) return
+        val from = (index - MaxBefore).coerceAtLeast(0)
+        val window = songs.subList(from, minOf(songs.size, from + MaxSent))
+        val body = JSONObject()
+            .put("songs", JSONArray().apply { window.forEach { put(it.toWire()) } })
+            .put("index", index - from)
+            .put("position", 0)
+        title?.let { body.put("title", it) }
+        send("/play", body)
+    }
+
+    // to the end of the computer's queue
+    fun addToQueue(songs: List<Song>) {
+        if (songs.isEmpty()) return
+        send("/queue", JSONObject().put("songs", JSONArray().apply { songs.forEach { put(it.toWire()) } }))
+    }
+
+    // right after the song playing now
+    fun playNext(songs: List<Song>) {
+        if (songs.isEmpty()) return
+        send("/next", JSONObject().put("songs", JSONArray().apply { songs.forEach { put(it.toWire()) } }))
+    }
+
+    fun loadLibrary(force: Boolean = false) {
+        if (!force && (_library.value is LibraryState.Ready || _library.value is LibraryState.Loading)) return
+        _library.value = LibraryState.Loading
+        scope.launch {
+            val pc = _state.value.pc ?: return@launch
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    // a big library takes the computer a moment to gather, so this one call waits longer
+                    LinkHttp.call("${pc.base()}/library.json", LinkCredentials(store.deviceId, pc.key, store.skewMs), readTimeoutMs = 30_000)
+                }
+            }
+            val reply = result.getOrNull()
+            _library.value = when {
+                reply == null -> LibraryState.Failed("No se pudo conectar con el PC.")
+                reply.code == 403 -> LibraryState.Failed("En Mochy PC está desactivado compartir la biblioteca con este dispositivo (Settings › Device integration).")
+                !reply.ok -> LibraryState.Failed("El PC no entregó la biblioteca (${reply.code}).")
+                else -> runCatching { LibraryState.Ready(Library.fromJson(JSONObject(reply.body))) }
+                    .getOrElse { LibraryState.Failed("La biblioteca llegó incompleta.") }
+            }
+        }
+    }
+
     fun jump(index: Int) {
         update { now -> now.upNext.firstOrNull { it.index == index }?.let { now.movedTo(it) } ?: now }
         send("/jump", JSONObject().put("index", index))
@@ -202,7 +275,18 @@ class Remote(private val context: Context, private val scope: CoroutineScope) {
 
     private suspend fun refresh() {
         val answer = ask("/now", null) ?: return
-        _state.update { it.copy(now = NowPlaying.fromJson(answer, System.currentTimeMillis())) }
+        val now = System.currentTimeMillis()
+        var fresh = NowPlaying.fromJson(answer, now)
+        seekHold?.let { hold ->
+            val shown = _state.value.now
+            when {
+                now > hold.until || fresh.song?.id != hold.songId || shown == null -> seekHold = null
+                // the computer caught up: its answer is trusted again from here on
+                abs(fresh.positionAt(now) - shown.positionAt(now)) <= SeekAgreeMs -> seekHold = null
+                else -> fresh = fresh.copy(position = shown.positionAt(now), readAt = now)
+            }
+        }
+        _state.update { it.copy(now = fresh) }
     }
 
     // one signed call; null when it didn't go through, with the reason left in the state
@@ -274,6 +358,11 @@ class Remote(private val context: Context, private val scope: CoroutineScope) {
         const val VolumeEveryMs = 120L
         const val FindForMs = 12_000L
         const val ListenNowherePort = 47_809
+        const val MaxSent = 300
+        const val MaxBefore = 50
+        // past this the computer has surely sent where it really is, even while paused when it only reports every 30 s
+        const val SeekHoldMs = 35_000L
+        const val SeekAgreeMs = 2_500L
     }
 }
 

@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,9 +50,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.valdo.mochyremote.link.NowPlaying
@@ -60,6 +63,9 @@ import com.valdo.mochyremote.link.Remote
 import com.valdo.mochyremote.link.RemoteState
 import kotlinx.coroutines.delay
 
+// what the right side of the screen shows; the player fills the whole screen, the rest share it with a smaller player
+enum class Pane { Player, Lyrics, Queue, Library }
+
 @Composable
 fun PlayerScreen(remote: Remote, state: RemoteState) {
     val now = state.now
@@ -67,6 +73,8 @@ fun PlayerScreen(remote: Remote, state: RemoteState) {
     val cover = rememberCover(song?.thumbnail)
     val tint by animateColorAsState(cover?.tint ?: Color(0xFF2A2A2A), tween(900), label = "tint")
     var showSettings by remember { mutableStateOf(false) }
+    var pane by rememberSaveable { mutableStateOf(Pane.Player) }
+    val controllable = state.reach == Reach.Ok && song != null
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         // the cover, blown up and blurred behind everything, the way Mochy's own player backs itself
@@ -89,14 +97,31 @@ fun PlayerScreen(remote: Remote, state: RemoteState) {
             Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CoverArt(cover?.image, Modifier.fillMaxHeight().aspectRatio(1f))
-            Spacer(Modifier.width(36.dp))
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-                TopBar(state, onSettings = { showSettings = true })
-                SongText(state)
-                SeekBar(now, onSeek = remote::seek)
-                Transport(now, remote, enabled = state.reach == Reach.Ok && song != null)
-                BottomRow(now, remote, enabled = state.reach == Reach.Ok && song != null)
+            if (pane == Pane.Player) {
+                CoverArt(cover?.image, Modifier.fillMaxHeight().aspectRatio(1f))
+                Spacer(Modifier.width(36.dp))
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                    TopBar(state, pane, onPane = { pane = it }, onSettings = { showSettings = true })
+                    SongText(state)
+                    SeekBar(now, onSeek = remote::seek)
+                    Transport(now, remote, enabled = controllable)
+                    BottomRow(now, remote, enabled = controllable)
+                }
+            } else {
+                SidePlayer(state, cover?.image, remote, controllable, Modifier.width(280.dp).fillMaxHeight())
+                Spacer(Modifier.width(28.dp))
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    TopBar(state, pane, onPane = { pane = it }, onSettings = { showSettings = true })
+                    Spacer(Modifier.height(12.dp))
+                    AnimatedContent(pane, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) }, label = "pane", modifier = Modifier.weight(1f)) { shown ->
+                        when (shown) {
+                            Pane.Lyrics -> LyricsPane(now, remote)
+                            Pane.Queue -> QueuePane(now, remote, controllable)
+                            Pane.Library -> LibraryPane(remote)
+                            Pane.Player -> Unit
+                        }
+                    }
+                }
             }
         }
     }
@@ -104,24 +129,75 @@ fun PlayerScreen(remote: Remote, state: RemoteState) {
     if (showSettings) SettingsDialog(remote, state, onClose = { showSettings = false })
 }
 
+// where the song is now, ticking while it plays so bars and lyrics move between the computer's answers
 @Composable
-private fun CoverArt(image: androidx.compose.ui.graphics.ImageBitmap?, modifier: Modifier) {
-    val shape = RoundedCornerShape(22.dp)
+fun rememberPosition(now: NowPlaying?, everyMs: Long = 250): Long {
+    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(now?.playing, now?.readAt) {
+        while (now?.playing == true) {
+            clock = System.currentTimeMillis()
+            delay(everyMs)
+        }
+        clock = System.currentTimeMillis()
+    }
+    return now?.positionAt(clock) ?: 0L
+}
+
+@Composable
+private fun CoverArt(image: ImageBitmap?, modifier: Modifier, corner: Dp = 22.dp) {
+    val shape = RoundedCornerShape(corner)
     Box(modifier.shadow(24.dp, shape).clip(shape).background(Glass), contentAlignment = Alignment.Center) {
         AnimatedContent(image, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(400)) }, label = "cover") { shown ->
             if (shown != null) {
                 Image(shown, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(RemoteIcons.Note, contentDescription = null, tint = Faint, modifier = Modifier.size(72.dp))
+                    Icon(RemoteIcons.Note, contentDescription = null, tint = Faint, modifier = Modifier.size(56.dp))
                 }
             }
         }
     }
 }
 
+// the player, folded into a column beside the lyrics, the queue or the library
 @Composable
-private fun TopBar(state: RemoteState, onSettings: () -> Unit) {
+private fun SidePlayer(state: RemoteState, image: ImageBitmap?, remote: Remote, enabled: Boolean, modifier: Modifier) {
+    val now = state.now
+    val song = now?.song
+    Column(modifier, verticalArrangement = Arrangement.SpaceBetween) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CoverArt(image, Modifier.size(132.dp), corner = 16.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    song?.title ?: "Nada sonando",
+                    color = Color.White, fontSize = 19.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(song?.artists.orEmpty(), color = Dim, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        SeekBar(now, onSeek = remote::seek, compact = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            val liked = now?.liked == true
+            RoundButton(
+                if (liked) RemoteIcons.Heart else RemoteIcons.HeartOutline, "Me gusta", { remote.like(!liked) },
+                size = 44.dp, iconSize = 24.dp, enabled = enabled, tint = if (liked) Color(0xFFFF5C8A) else Color.White,
+            )
+            RoundButton(RemoteIcons.Previous, "Anterior", remote::previous, size = 52.dp, iconSize = 30.dp, enabled = enabled)
+            RoundButton(
+                if (now?.playing == true) RemoteIcons.Pause else RemoteIcons.Play,
+                if (now?.playing == true) "Pausar" else "Reproducir",
+                remote::toggle, size = 68.dp, iconSize = 34.dp, enabled = enabled, background = Color.White, tint = Color.Black,
+            )
+            RoundButton(RemoteIcons.Next, "Siguiente", remote::next, size = 52.dp, iconSize = 30.dp, enabled = enabled)
+        }
+    }
+}
+
+@Composable
+private fun TopBar(state: RemoteState, pane: Pane, onPane: (Pane) -> Unit, onSettings: () -> Unit) {
     val (dot, label) = when (state.reach) {
         Reach.Ok -> Color(0xFF6EE7A0) to (state.pc?.name ?: "PC")
         Reach.Connecting -> Color(0xFFFFD166) to "Conectando con ${state.pc?.name ?: "el PC"}…"
@@ -131,7 +207,7 @@ private fun TopBar(state: RemoteState, onSettings: () -> Unit) {
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.clip(CircleShape).background(Glass).padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.widthIn(max = 300.dp).clip(CircleShape).background(Glass).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
@@ -141,52 +217,66 @@ private fun TopBar(state: RemoteState, onSettings: () -> Unit) {
             Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        // tapping the open tab again goes back to the big player
+        Row(Modifier.clip(CircleShape).background(Glass).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            PaneTab(RemoteIcons.Lyrics, "Letra", pane == Pane.Lyrics) { onPane(if (pane == Pane.Lyrics) Pane.Player else Pane.Lyrics) }
+            PaneTab(RemoteIcons.Queue, "Cola", pane == Pane.Queue) { onPane(if (pane == Pane.Queue) Pane.Player else Pane.Queue) }
+            PaneTab(RemoteIcons.Library, "Biblioteca", pane == Pane.Library) { onPane(if (pane == Pane.Library) Pane.Player else Pane.Library) }
+        }
+        Spacer(Modifier.width(8.dp))
         RoundButton(RemoteIcons.Settings, "Ajustes", onSettings, size = 40.dp, iconSize = 22.dp, tint = Dim)
+    }
+}
+
+@Composable
+private fun PaneTab(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(CircleShape)
+            .background(if (selected) Color.White else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = label, tint = if (selected) Color.Black else Color.White, modifier = Modifier.size(18.dp))
+        if (selected) {
+            Spacer(Modifier.width(6.dp))
+            Text(label, color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
 @Composable
 private fun SongText(state: RemoteState) {
     val song = state.now?.song
-    Column {
-        AnimatedContent(song?.id, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) }, label = "song") { _ ->
-            Column {
-                Text(
-                    text = song?.title ?: if (state.reach == Reach.Ok) "Nada sonando en el PC" else "Mochy Remote",
-                    color = Color.White,
-                    fontSize = TitleSize,
-                    lineHeight = 34.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = listOfNotNull(song?.artists?.takeIf { it.isNotBlank() }, song?.album).joinToString(" · ")
-                        .ifBlank { if (song == null) "Elige una canción en Mochy" else "" },
-                    color = Dim,
-                    fontSize = 18.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    AnimatedContent(song?.id, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) }, label = "song") { _ ->
+        Column {
+            Text(
+                text = song?.title ?: if (state.reach == Reach.Ok) "Nada sonando en el PC" else "Mochy Remote",
+                color = Color.White,
+                fontSize = TitleSize,
+                lineHeight = 34.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = listOfNotNull(song?.artists?.takeIf { it.isNotBlank() }, song?.album).joinToString(" · ")
+                    .ifBlank { if (song == null) "Elige una canción en Mochy o en la biblioteca" else "" },
+                color = Dim,
+                fontSize = 18.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
 @Composable
-private fun SeekBar(now: NowPlaying?, onSeek: (Long) -> Unit) {
-    // a clock that ticks while the song plays, so the bar moves between the computer's answers
-    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(now?.playing, now?.readAt) {
-        while (now?.playing == true) {
-            clock = System.currentTimeMillis()
-            delay(250)
-        }
-        clock = System.currentTimeMillis()
-    }
+private fun SeekBar(now: NowPlaying?, onSeek: (Long) -> Unit, compact: Boolean = false) {
     val duration = now?.duration ?: 0L
-    val position = now?.positionAt(clock) ?: 0L
+    val position = rememberPosition(now)
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
     val fraction = if (dragging) dragValue else if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
@@ -211,7 +301,7 @@ private fun SeekBar(now: NowPlaying?, onSeek: (Long) -> Unit) {
                 disabledActiveTrackColor = Faint,
                 disabledInactiveTrackColor = Glass,
             ),
-            modifier = Modifier.fillMaxWidth().height(32.dp),
+            modifier = Modifier.fillMaxWidth().height(if (compact) 28.dp else 32.dp),
         )
         Row(Modifier.fillMaxWidth()) {
             val shown = if (dragging) (dragValue * duration).toLong() else position

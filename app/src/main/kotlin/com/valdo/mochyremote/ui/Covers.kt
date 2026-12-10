@@ -3,6 +3,7 @@ package com.valdo.mochyremote.ui
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
+import android.util.Base64
 import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -23,31 +24,46 @@ import java.net.URL
 @Immutable
 class Cover(val image: ImageBitmap, val tint: Color)
 
-// covers come from youtube's image servers, or from the computer itself for a local file, and a handful are kept
+// covers come from youtube's image servers, from the computer itself for a local file, or inside the library for a
+// playlist's own picture; a good handful are kept, since lists show many small ones
 object Covers {
-    private val cache = LruCache<String, Cover>(24)
+    private val cache = LruCache<String, Cover>(160)
+    private val YoutubeSize = Regex("=w\\d+-h\\d+[^/]*$")
+    private val YoutubeSquare = Regex("=s\\d+[^/]*$")
 
-    // youtube hands out small thumbnails; the same picture is asked for big enough to fill the remote's screen
-    fun sized(url: String): String = when {
+    // youtube hands out small thumbnails; the same picture is asked for at the size it's shown
+    fun sized(url: String, px: Int): String = when {
         url.contains("googleusercontent.com") || url.contains("ggpht.com") ->
-            url.replace(Regex("=w\\d+-h\\d+[^/]*$"), "=w720-h720-l90-rj").replace(Regex("=s\\d+[^/]*$"), "=s720")
+            url.replace(YoutubeSize, "=w$px-h$px-l90-rj").replace(YoutubeSquare, "=s$px")
         else -> url
     }
 
-    suspend fun load(url: String): Cover? {
-        cache.get(url)?.let { return it }
+    // px is how big it's shown: the full screen cover asks for a big one, a row in a list for a small one
+    suspend fun load(url: String, px: Int = 720): Cover? {
+        val key = "$px|$url"
+        cache.get(key)?.let { return it }
         return withContext(Dispatchers.IO) {
             runCatching {
-                val connection = URL(sized(url)).openConnection() as HttpURLConnection
-                connection.connectTimeout = 4_000
-                connection.readTimeout = 8_000
-                val bytes = try {
-                    connection.inputStream.use { it.readBytes() }
-                } finally {
-                    connection.disconnect()
+                val bytes = if (url.startsWith("data:")) {
+                    Base64.decode(url.substringAfter(','), Base64.DEFAULT)
+                } else {
+                    val connection = URL(sized(url, px)).openConnection() as HttpURLConnection
+                    connection.connectTimeout = 4_000
+                    connection.readTimeout = 8_000
+                    try {
+                        connection.inputStream.use { it.readBytes() }
+                    } finally {
+                        connection.disconnect()
+                    }
                 }
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching null
-                Cover(bitmap.asImageBitmap(), tintOf(bitmap)).also { cache.put(url, it) }
+                // a big picture shown small is decoded small, so a long list doesn't fill the phone's memory
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                var sample = 1
+                while (bounds.outWidth / (sample * 2) >= px && bounds.outHeight / (sample * 2) >= px) sample *= 2
+                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                    ?: return@runCatching null
+                Cover(bitmap.asImageBitmap(), tintOf(bitmap)).also { cache.put(key, it) }
             }.getOrNull()
         }
     }
@@ -79,10 +95,10 @@ object Covers {
 
 // the cover for a url, null while it loads or when there is none
 @Composable
-fun rememberCover(url: String?): Cover? {
-    var cover by remember(url) { mutableStateOf<Cover?>(null) }
-    LaunchedEffect(url) {
-        cover = url?.let { Covers.load(it) }
+fun rememberCover(url: String?, px: Int = 720): Cover? {
+    var cover by remember(url, px) { mutableStateOf<Cover?>(null) }
+    LaunchedEffect(url, px) {
+        cover = url?.let { Covers.load(it, px) }
     }
     return cover
 }

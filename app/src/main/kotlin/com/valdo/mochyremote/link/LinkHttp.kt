@@ -20,14 +20,14 @@ object LinkHttp {
     fun baseUrl(host: String, port: Int) = "http://${if (host.contains(':')) "[$host]" else host}:$port"
 
     @Throws(IOException::class)
-    fun call(url: String, auth: LinkCredentials?, json: String? = null): LinkReply {
+    fun call(url: String, auth: LinkCredentials?, json: String? = null, readTimeoutMs: Int = ReadTimeoutMs): LinkReply {
         val body = json?.toByteArray(Charsets.UTF_8)
         val method = if (body == null) "GET" else "POST"
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
             connection.connectTimeout = ConnectTimeoutMs
-            connection.readTimeout = ReadTimeoutMs
+            connection.readTimeout = readTimeoutMs
             connection.useCaches = false
             connection.instanceFollowRedirects = false
             if (auth != null) {

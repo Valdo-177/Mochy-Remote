@@ -34,7 +34,7 @@
 
 
 > [!WARNING]
-> Mochy Remote está en sus primeras versiones (v0.1), así que puede tener fallos. Reportarlos en [issues](../../issues) ayuda muchísimo.
+> Mochy Remote está en sus primeras versiones (v0.2), así que puede tener fallos. Reportarlos en [issues](../../issues) ayuda muchísimo.
 
 ---
 
@@ -49,6 +49,9 @@ No reemplaza a Mochy: se **vincula con Mochy para PC** igual que la app oficial 
 - **Pantalla completa y horizontal**, con la portada grande y el fondo teñido con el color de la portada, al estilo del reproductor de Mochy.
 - **Controles:** reproducir/pausar, anterior, siguiente, barra de avance táctil, me gusta, aleatorio, repetir y volumen del PC.
 - **"A continuación":** muestra la siguiente canción de la cola; al tocarla salta directamente a ella.
+- **Letra sincronizada:** grande y con la línea que se canta resaltada, siguiendo la canción. Al tocar una línea, la canción salta a ese punto.
+- **Cola:** la canción actual y las siguientes del PC; toca una para saltar a ella o quítala con la ✕.
+- **Biblioteca:** tus playlists de Mochy, tus "Me gusta" y lo escuchado hace poco. Búscalas por nombre o busca canciones por título, artista o álbum; reprodúcelas en orden o en aleatorio, o añade canciones a la cola.
 - **Estado del PC** siempre visible: conectado, Mochy cerrado, PC fuera de la red o control remoto desactivado.
 - **Vinculación con código de 6 dígitos**, con un teclado numérico grande. El PC aparece solo en la lista; si tu red lo oculta, puedes escribir su dirección.
 - **Reconexión automática** si el PC cambia de dirección IP.
@@ -128,15 +131,16 @@ Mochy para PC trae un pequeño servidor para los dispositivos vinculados (el pue
 1. Busca por mDNS los PCs que tienen abierta la ventana de añadir dispositivo (`_mochytv._tcp`).
 2. Se vincula con intercambio de claves ECDH (P-256) mezclado con el código de 6 dígitos: la clave compartida nunca viaja por la red.
 3. Firma cada petición con HMAC-SHA256 (hora + nonce), así que una orden copiada de la Wi-Fi no sirve para nada.
-4. Pregunta `/now` cada segundo mientras la pantalla está visible, y manda las órdenes a `/control`, `/jump`…
+4. Pregunta `/now` cada segundo mientras la pantalla está visible, y manda las órdenes a `/control`, `/jump`, `/remove`, `/play` y `/queue`.
+   La biblioteca llega de `/library.json`, lo mismo que el PC comparte con la app de Android.
 5. Si el PC deja de responder, lo vuelve a encontrar por su id en `_mochylink._tcp`.
 
 El código de seguridad y de búsqueda de dispositivos viene de la app oficial, para que el protocolo sea idéntico.
 
 ## Hoja de ruta
 
-- **v0.2:** cola completa (ver, saltar, quitar), letra sincronizada en grande y búsqueda.
-- **v0.3:** playlists y biblioteca; varios PCs.
+- ~~**v0.2:** cola, letra sincronizada y biblioteca con búsqueda.~~ ✅
+- **v0.3:** buscar en todo YouTube Music desde el remote; varios PCs.
 - Integración con stream deck / OBS.
 
 ¿Ideas o fallos? Abre un [issue](../../issues).
@@ -149,6 +153,8 @@ Mochy Remote existe gracias a **Mochy**, un cliente libre de YouTube Music:
 - **[Mochy Desktop](https://github.com/ryukeicii/Mochy-Desktop)** (Windows), de [ryukeicii](https://github.com/ryukeicii). Es el reproductor que esta app controla.
 
 Mochy Remote es un proyecto independiente de la comunidad. No es oficial de Mochy ni está afiliado a YouTube o Google.
+
+La letra viene de **[LRCLIB](https://lrclib.net)**, la misma base de datos libre que consulta Mochy en el PC.
 
 Fuente [Inter](https://rsms.me/inter/) de Rasmus Andersson, bajo la licencia SIL Open Font License 1.1.
 
