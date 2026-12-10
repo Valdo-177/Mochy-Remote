@@ -1,14 +1,40 @@
 <div align="center">
 
-# Mochy Remote
+  <img src="docs/icon.png" width="128" height="128" alt="Mochy Remote icon"/>
 
-**Un control remoto horizontal para [Mochy en el PC](https://github.com/ryukeicii/Mochy-Desktop), pensado para un teléfono fijo en un soporte.**
+  <h1>Mochy Remote</h1>
 
-*A landscape remote for Mochy Desktop, made for a phone on a stand.*
+  <sub>un control remoto horizontal para Mochy en el PC · a landscape remote for Mochy Desktop</sub>
+  <br/><br/>
 
-![Mochy Remote en un Moto G22](docs/player.png)
+<p align="center">
+  <a href="https://github.com/Valdo-177/Mochy-Remote/stargazers">
+    <img src="https://shieldcn.dev/github/stars/Valdo-177/Mochy-Remote.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=f9e2af" alt="Stars">
+  </a>
+  <a href="https://github.com/Valdo-177/Mochy-Remote/releases/latest">
+    <img src="https://shieldcn.dev/github/release/Valdo-177/Mochy-Remote.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=cba6f7" alt="Release">
+  </a>
+  <a href="#instalación">
+    <img src="https://shieldcn.dev/badge/Android-8.0%2B%20%C2%B7%20Horizontal-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logo=android&logoColor=a6e3a1" alt="Android 8.0+, horizontal">
+  </a>
+  <a href="https://github.com/ryukeicii/Mochy-Desktop">
+    <img src="https://shieldcn.dev/badge/Mochy%20Desktop-Get%20the%20app-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=94e2d5" alt="Mochy Desktop">
+  </a>
+  <a href="https://github.com/realidkroo/Mochy-Music">
+    <img src="https://shieldcn.dev/badge/Mochy%20Music-Android%20app-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=fab387" alt="Mochy Music for Android">
+  </a>
+  <a href="LICENSE">
+    <img src="https://shieldcn.dev/badge/License-GPL--3.0-313244.svg?mode=dark&radius=999&font=geist&split=true&height=28&fontSize=13&labelColor=1e1e2e&labelTextColor=ffffff&color=313244&valueColor=ffffff&logoColor=b4befe" alt="GPL-3.0">
+  </a>
+</p>
+
+  <img src="docs/player.png" width="760" alt="Mochy Remote en un Moto G22"/>
 
 </div>
+
+
+> [!WARNING]
+> Mochy Remote está en sus primeras versiones (v0.1), así que puede tener fallos. Reportarlos en [issues](../../issues) ayuda muchísimo.
 
 ---
 
