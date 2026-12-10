@@ -131,7 +131,7 @@ private fun Browse(library: Library, query: String, onQuery: (String) -> Unit, r
 @Composable
 private fun ListCard(list: SongList, onClick: () -> Unit) {
     val cover = rememberCover(list.picture, px = 300)
-    Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(4.dp)) {
+    Column(Modifier.focusRing(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(4.dp)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(
                 when (list.kind) {
@@ -221,7 +221,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
         if (value.isNotEmpty()) {
             Icon(
                 RemoteIcons.Close, contentDescription = "Borrar búsqueda", tint = Dim,
-                modifier = Modifier.size(20.dp).clip(CircleShape).clickable { onChange("") },
+                modifier = Modifier.size(20.dp).focusRing(CircleShape, 1.2f).clip(CircleShape).clickable { onChange("") },
             )
         }
     }
@@ -230,7 +230,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Mod
 @Composable
 private fun PillButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, filled: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.clip(CircleShape).background(if (filled) Color.White else Glass).clickable(onClick = onClick)
+        Modifier.focusRing(CircleShape).clip(CircleShape).background(if (filled) Color.White else Glass).clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

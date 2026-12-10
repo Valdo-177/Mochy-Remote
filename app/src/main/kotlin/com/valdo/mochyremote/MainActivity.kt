@@ -1,6 +1,7 @@
 package com.valdo.mochyremote
 
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -48,6 +49,23 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         remote.pause()
         super.onStop()
+    }
+
+    // the play, pause and skip keys of a tv remote, a keyboard or headphones steer the music without moving the focus
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val paired = remote.state.value.pc != null && !remote.state.value.adding
+        if (paired && event.repeatCount == 0) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> remote.toggle()
+                KeyEvent.KEYCODE_MEDIA_PLAY -> if (remote.state.value.now?.playing != true) remote.toggle()
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> if (remote.state.value.now?.playing == true) remote.toggle()
+                KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> remote.next()
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_REWIND -> remote.previous()
+                else -> return super.onKeyDown(keyCode, event)
+            }
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

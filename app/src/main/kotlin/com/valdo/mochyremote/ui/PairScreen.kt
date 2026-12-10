@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -141,7 +142,7 @@ fun PairScreen(remote: Remote, onCancel: (() -> Unit)? = null) {
                         }
                     }
                 }
-                TextButton(onClick = { askAddress = true }) {
+                TextButton(modifier = Modifier.focusRing(CircleShape, 1.04f), onClick = { askAddress = true }) {
                     Text("¿No aparece? Escribir la dirección del PC", color = Dim, fontSize = 14.sp)
                 }
             }
@@ -187,7 +188,7 @@ fun PairScreen(remote: Remote, onCancel: (() -> Unit)? = null) {
 private fun PeerCard(name: String, detail: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape)
+        Modifier.fillMaxWidth().focusRing(shape, 1.02f).clip(shape)
             .background(if (selected) GlassStrong else Glass)
             .border(if (selected) 1.5.dp else 0.dp, if (selected) Color.White.copy(alpha = 0.7f) else Color.Transparent, shape)
             .clickable(onClick = onClick)
@@ -230,7 +231,7 @@ private fun Keypad(enabled: Boolean, canSubmit: Boolean, onDigit: (String) -> Un
                     val isSubmit = key == "✓"
                     val active = enabled && (!isSubmit || canSubmit)
                     Box(
-                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))
+                        Modifier.weight(1f).fillMaxHeight().focusRing(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp))
                             .background(if (isSubmit && canSubmit) Color.White else Glass)
                             .clickable(enabled = active) {
                                 when (key) {
@@ -274,7 +275,7 @@ private fun AddressDialog(initial: String, onDone: (String) -> Unit) {
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onDone(text) }) { Text("Usar", color = Color.White) } },
-        dismissButton = { TextButton(onClick = { onDone("") }) { Text("Cancelar", color = Dim) } },
+        confirmButton = { TextButton(modifier = Modifier.focusRing(CircleShape, 1.04f), onClick = { onDone(text) }) { Text("Usar", color = Color.White) } },
+        dismissButton = { TextButton(modifier = Modifier.focusRing(CircleShape, 1.04f), onClick = { onDone("") }) { Text("Cancelar", color = Dim) } },
     )
 }

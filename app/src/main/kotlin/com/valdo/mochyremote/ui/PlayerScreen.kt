@@ -227,7 +227,7 @@ private fun TopBar(state: RemoteState, pane: Pane, onPane: (Pane) -> Unit, onSet
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
             // tapped to pick another computer, add one or start a jam
-            Modifier.widthIn(max = 320.dp).clip(CircleShape).background(Glass).clickable(onClick = onComputers)
+            Modifier.widthIn(max = 320.dp).focusRing(CircleShape).clip(CircleShape).background(Glass).clickable(onClick = onComputers)
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -264,7 +264,7 @@ private fun TopBar(state: RemoteState, pane: Pane, onPane: (Pane) -> Unit, onSet
 @Composable
 private fun PaneTab(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.clip(CircleShape)
+        Modifier.focusRing(CircleShape, 1.1f).clip(CircleShape)
             .background(if (selected) Color.White else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
@@ -333,7 +333,12 @@ private fun SeekBar(now: NowPlaying?, onSeek: (Long) -> Unit, compact: Boolean =
                 disabledActiveTrackColor = Faint,
                 disabledInactiveTrackColor = Glass,
             ),
-            modifier = Modifier.fillMaxWidth().height(if (compact) 28.dp else 32.dp),
+            modifier = Modifier.fillMaxWidth().focusRing(CircleShape, 1f)
+                .arrowSteps(
+                    onLeft = { if (duration > 0) onSeek((position - SeekStepMs).coerceAtLeast(0L)) },
+                    onRight = { if (duration > 0) onSeek((position + SeekStepMs).coerceAtMost(duration - 1_000L)) },
+                )
+                .height(if (compact) 28.dp else 32.dp),
         )
         Row(Modifier.fillMaxWidth()) {
             val shown = if (dragging) (dragValue * duration).toLong() else position
@@ -395,7 +400,9 @@ private fun BottomRow(now: NowPlaying?, remote: Remote, enabled: Boolean) {
                 },
                 onValueChangeFinished = { dragging = null },
                 colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Dim, inactiveTrackColor = Glass),
-                modifier = Modifier.widthIn(max = 220.dp).weight(1f).height(32.dp).padding(horizontal = 6.dp),
+                modifier = Modifier.widthIn(max = 220.dp).weight(1f).padding(horizontal = 6.dp).focusRing(CircleShape, 1f)
+                    .arrowSteps(onLeft = { remote.setVolume(volume - 0.05f) }, onRight = { remote.setVolume(volume + 0.05f) })
+                    .height(32.dp),
             )
             Icon(RemoteIcons.Volume, contentDescription = null, tint = Dim, modifier = Modifier.size(20.dp))
         } else {
@@ -407,7 +414,7 @@ private fun BottomRow(now: NowPlaying?, remote: Remote, enabled: Boolean) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             if (next != null) {
                 Row(
-                    Modifier.clip(RoundedCornerShape(14.dp)).background(Glass).clickable(enabled = enabled) { remote.jump(next.index) }
+                    Modifier.focusRing(RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Glass).clickable(enabled = enabled) { remote.jump(next.index) }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -448,6 +455,9 @@ private fun SettingsDialog(remote: Remote, onClose: () -> Unit) {
                 Text("Para cambiar de PC, vincular otro o armar una jam, toca el nombre del PC arriba a la izquierda.", color = Dim, fontSize = 13.sp)
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Listo", color = Color.White) } },
+        confirmButton = { TextButton(modifier = Modifier.focusRing(CircleShape, 1.04f), onClick = onClose) { Text("Listo", color = Color.White) } },
     )
 }
+
+// how far one press of an arrow moves the song along
+private const val SeekStepMs = 10_000L

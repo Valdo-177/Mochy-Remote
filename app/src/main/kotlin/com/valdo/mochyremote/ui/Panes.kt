@@ -114,6 +114,7 @@ private fun LyricsLines(lyrics: Lyrics, now: NowPlaying?, remote: Remote) {
                         scaleY = scale
                         transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                     }
+                    .focusRing(RoundedCornerShape(10.dp), 1f)
                     .clip(RoundedCornerShape(10.dp))
                     // a tapped line jumps the song to it
                     .clickable(enabled = lyrics.synced) { remote.seek(line.atMs) }
@@ -172,7 +173,7 @@ fun SongRow(
 ) {
     val cover = rememberCover(song.thumbnail, px = 120)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.focusRing(RoundedCornerShape(14.dp), 1.02f) else Modifier).clip(RoundedCornerShape(14.dp))
             .background(if (highlighted) GlassStrong else Color.Transparent)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 6.dp),

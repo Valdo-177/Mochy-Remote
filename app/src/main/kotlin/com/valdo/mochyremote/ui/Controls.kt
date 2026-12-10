@@ -47,6 +47,7 @@ fun RoundButton(
                 scaleY = scale
                 alpha = if (enabled) 1f else 0.35f
             }
+            .focusRing(CircleShape, 1.12f)
             .clip(CircleShape)
             .background(background)
             .clickable(interactionSource = interaction, indication = ripple(color = tint), enabled = enabled, onClick = onClick),

@@ -129,15 +129,15 @@ fun ComputersDialog(remote: Remote, state: RemoteState, onClose: () -> Unit) {
         confirmButton = {
             Row {
                 if (state.jam.isNotEmpty()) {
-                    TextButton(onClick = remote::syncJam) { Text("Sincronizar jam", color = JamPurple) }
+                    TextButton(modifier = Modifier.focusRing(CircleShape, 1.04f), onClick = remote::syncJam) { Text("Sincronizar jam", color = JamPurple) }
                 }
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.focusRing(CircleShape, 1.04f), onClick = {
                     remote.startAdding()
                     onClose()
                 }) { Text("+ Vincular otro PC", color = Color.White, fontWeight = FontWeight.SemiBold) }
             }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cerrar", color = Dim) } },
+        dismissButton = { TextButton(modifier = Modifier.focusRing(CircleShape, 1.04f), onClick = onClose) { Text("Cerrar", color = Dim) } },
     )
 }
 
@@ -155,7 +155,7 @@ private fun ComputerRow(
     val (dot, status) = describe(live)
     val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape)
+        Modifier.fillMaxWidth().focusRing(shape, 1.02f).clip(shape)
             .background(if (active) GlassStrong else Glass)
             .border(if (active) 1.5.dp else 0.dp, if (active) Color.White.copy(alpha = 0.7f) else Color.Transparent, shape)
             .clickable(onClick = onSelect)
@@ -184,7 +184,7 @@ private fun ComputerRow(
         }
         Spacer(Modifier.width(4.dp))
         if (forgetting) {
-            TextButton(onClick = onForget) { Text("Olvidar", color = ErrorRed, fontSize = 13.sp) }
+            TextButton(modifier = Modifier.focusRing(CircleShape, 1.04f), onClick = onForget) { Text("Olvidar", color = ErrorRed, fontSize = 13.sp) }
         } else {
             RoundButton(RemoteIcons.Close, "Olvidar ${pc.name}", onForget, size = 36.dp, iconSize = 18.dp, tint = Faint)
         }
@@ -198,7 +198,7 @@ private fun Chip(text: String, background: Color, color: Color, border: Boolean 
         color = color,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.clip(CircleShape).background(background)
+        modifier = Modifier.then(if (onClick != null) Modifier.focusRing(CircleShape, 1.1f) else Modifier).clip(CircleShape).background(background)
             .border(if (border) 1.dp else 0.dp, if (border) Faint else Color.Transparent, CircleShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 11.dp, vertical = 6.dp),
